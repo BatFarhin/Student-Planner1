@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Workload Planner</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts - Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background-color: #f3f4f6; /* Light gray background */
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50 transition-opacity duration-300 opacity-100">
+        <div class="bg-white p-6 rounded-lg shadow-xl flex flex-col items-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+            <p class="mt-4 text-lg font-semibold text-gray-700">Loading your planner...</p>
+        </div>
+    </div>
+
+    <!-- Error Message Box -->
+    <div id="error-message-box" class="fixed top-4 right-4 bg-red-600 text-white p-4 rounded-lg shadow-lg z-50 hidden transition-transform transform translate-x-full duration-300">
+        <p id="error-text" class="font-semibold"></p>
+        <button onclick="hideErrorMessage()" class="mt-2 px-3 py-1 bg-red-700 rounded-md text-sm hover:bg-red-800 transition">Dismiss</button>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-blue-600 text-white p-4 shadow-md rounded-b-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-3xl font-bold">Workload Planner</h1>
+            <!-- User ID display removed as per request for a "no account" experience -->
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow container mx-auto p-4 flex flex-col lg:flex-row gap-6">
+
+        <!-- Sidebar/Navigation -->
+        <aside class="lg:w-1/4 bg-white p-6 rounded-lg shadow-md flex-shrink-0">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">Navigation</h2>
+            <nav>
+                <ul class="space-y-2">
+                    <li><a href="#" class="block p-3 rounded-md bg-blue-100 text-blue-600 font-medium transition duration-200">Dashboard</a></li>
+                    <!-- Other navigation links removed as they are not yet functional -->
+                </ul>
+            </nav>
+            <hr class="my-6 border-gray-200">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">Add New Task</h2>
+            <form id="task-form" class="space-y-4">
+                <div>
+                    <label for="task-name" class="block text-sm font-medium text-gray-700 mb-1">Task Name</label>
+                    <input type="text" id="task-name" name="task-name" required
+                           class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                </div>
+                <div>
+                    <label for="due-date" class="block text-sm font-medium text-gray-700 mb-1">Due Date</label>
+                    <input type="date" id="due-date" name="due-date" required
+                           class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                </div>
+                <div>
+                    <label for="course" class="block text-sm font-medium text-gray-700 mb-1">Course (e.g., Math, History)</label>
+                    <input type="text" id="course" name="course"
+                           class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                </div>
+                <div>
+                    <label for="priority" class="block text-sm font-medium text-gray-700 mb-1">Priority</label>
+                    <select id="priority" name="priority"
+                            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                        <option value="High">High</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="estimated-time" class="block text-sm font-medium text-gray-700 mb-1">Estimated Time (hours)</label>
+                    <input type="number" id="estimated-time" name="estimated-time" min="0.5" step="0.5" value="1"
+                           class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                </div>
+                <button type="submit"
+                        class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200">
+                    Add Task
+                </button>
+            </form>
+        </aside>
+
+        <!-- Main Dashboard Content -->
+        <section class="lg:w-3/4 flex flex-col gap-6">
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-4">Your Upcoming Tasks</h2>
+                <div id="tasks-list" class="space-y-4">
+                    <!-- Tasks will be loaded here by JavaScript -->
+                    <p class="text-gray-500" id="no-tasks-message">No tasks planned yet. Add one using the form on the left!</p>
+                </div>
+            </div>
+            <!-- Removed Placeholder for Weekly Schedule / Calendar -->
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white p-4 mt-6 rounded-t-lg">
+        <div class="container mx-auto text-center text-sm">
+            &copy; <span id="current-year"></span> Student Workload Planner. All rights reserved.
+        </div>
+    </footer>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, query, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Global Firebase Variables (Provided by Canvas Environment) ---
+        // These variables are automatically injected by the Canvas environment.
+        // We add fallbacks for local development if they are not defined.
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // --- Firebase Initialization ---
+        let app;
+        let db;
+        let auth;
+        let currentUserId = null; // To store the authenticated user's ID internally
+
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const tasksListDiv = document.getElementById('tasks-list');
+        const noTasksMessage = document.getElementById('no-tasks-message');
+        const taskForm = document.getElementById('task-form');
+        const errorMessageBox = document.getElementById('error-message-box');
+        const errorText = document.getElementById('error-text');
+
+        // Function to show error message
+        function showErrorMessage(message) {
+            errorText.textContent = message;
+            errorMessageBox.classList.remove('hidden');
+            errorMessageBox.classList.add('translate-x-0');
+            setTimeout(() => hideErrorMessage(), 5000); // Auto-hide after 5 seconds
+        }
+
+        // Function to hide error message
+        function hideErrorMessage() {
+            errorMessageBox.classList.remove('translate-x-0');
+            errorMessageBox.classList.add('translate-x-full');
+            setTimeout(() => errorMessageBox.classList.add('hidden'), 300); // Hide completely after transition
+        }
+
+        async function initializeAppAndFirebase() {
+            try {
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Attempt to sign in with custom token or anonymously.
+                // This is necessary for Firestore to function in the Canvas environment.
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                // Listen for authentication state changes to get the user ID.
+                // This ID is used internally for data storage, not displayed to the user.
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        currentUserId = user.uid;
+                        console.log("Internal User ID for data storage:", currentUserId);
+                        // Once authenticated, start listening for tasks
+                        setupTasksListener();
+                    } else {
+                        currentUserId = null;
+                        console.log("No user signed in internally.");
+                        tasksListDiv.innerHTML = '<p class="text-gray-500">Your tasks will appear here once loaded.</p>';
+                        noTasksMessage.classList.add('hidden'); // Hide the default message if no user
+                    }
+                    loadingOverlay.classList.add('opacity-0');
+                    setTimeout(() => loadingOverlay.classList.add('hidden'), 300); // Hide after fade out
+                });
+
+            } catch (error) {
+                console.error("Error initializing Firebase:", error);
+                showErrorMessage("Failed to initialize application. Please try again.");
+                loadingOverlay.classList.add('opacity-0');
+                setTimeout(() => loadingOverlay.classList.add('hidden'), 300);
+            }
+        }
+
+        // --- Firestore Operations ---
+
+        // Function to add a new task
+        async function addTask(task) {
+            if (!currentUserId) {
+                showErrorMessage("Application not ready. Please wait a moment and try again.");
+                return;
+            }
+            try {
+                // Store private data under /artifacts/{appId}/users/{userId}/{your_collection_name}
+                const tasksCollectionRef = collection(db, `artifacts/${appId}/users/${currentUserId}/tasks`);
+                await setDoc(doc(tasksCollectionRef), {
+                    ...task,
+                    createdAt: new Date().toISOString(), // Timestamp for sorting
+                    isCompleted: false
+                });
+                console.log("Task added successfully!");
+            } catch (e) {
+                console.error("Error adding document: ", e);
+                showErrorMessage("Failed to add task. Please try again.");
+            }
+        }
+
+        // Function to update a task (e.g., mark as complete)
+        async function updateTask(taskId, updates) {
+            if (!currentUserId) {
+                showErrorMessage("Application not ready. Please wait a moment and try again.");
+                return;
+            }
+            try {
+                const taskDocRef = doc(db, `artifacts/${appId}/users/${currentUserId}/tasks`, taskId);
+                await updateDoc(taskDocRef, updates);
+                console.log("Task updated successfully!");
+            } catch (e) {
+                console.error("Error updating document: ", e);
+                showErrorMessage("Failed to update task. Please try again.");
+            }
+        }
+
+        // Function to delete a task
+        async function deleteTask(taskId) {
+            if (!currentUserId) {
+                showErrorMessage("Application not ready. Please wait a moment and try again.");
+                return;
+            }
+            try {
+                const taskDocRef = doc(db, `artifacts/${appId}/users/${currentUserId}/tasks`, taskId);
+                await deleteDoc(taskDocRef);
+                console.log("Task deleted successfully!");
+            } catch (e) {
+                console.error("Error deleting document: ", e);
+                showErrorMessage("Failed to delete task. Please try again.");
+            }
+        }
+
+        // Function to render tasks to the UI
+        function renderTasks(tasks) {
+            tasksListDiv.innerHTML = ''; // Clear existing tasks
+            if (tasks.length === 0) {
+                noTasksMessage.classList.remove('hidden');
+                tasksListDiv.appendChild(noTasksMessage); // Re-add if it was removed
+                return;
+            } else {
+                noTasksMessage.classList.add('hidden');
+            }
+
+            // Sort tasks: Incomplete tasks first, then by due date, then by priority (High > Medium > Low)
+            tasks.sort((a, b) => {
+                // 1. Sort by completion status (incomplete first)
+                if (a.isCompleted !== b.isCompleted) {
+                    return a.isCompleted ? 1 : -1;
+                }
+                // 2. Then by due date (earlier dates first)
+                const dateA = new Date(a.dueDate);
+                const dateB = new Date(b.dueDate);
+                if (dateA.getTime() !== dateB.getTime()) {
+                    return dateA.getTime() - dateB.getTime();
+                }
+                // 3. Then by priority (High > Medium > Low)
+                const priorityOrder = { 'High': 3, 'Medium': 2, 'Low': 1 };
+                return priorityOrder[b.priority] - priorityOrder[a.priority];
+            });
+
+
+            tasks.forEach(task => {
+                const taskElement = document.createElement('div');
+                taskElement.className = `p-4 rounded-lg shadow-sm flex items-center justify-between transition-all duration-200 ${task.isCompleted ? 'bg-green-50 border-l-4 border-green-400 opacity-70 line-through' : 'bg-blue-50 border-l-4 border-blue-400'}`;
+                taskElement.innerHTML = `
+                    <div class="flex-grow">
+                        <h3 class="text-lg font-semibold ${task.isCompleted ? 'text-gray-500' : 'text-blue-800'}">${task.name}</h3>
+                        <p class="text-sm ${task.isCompleted ? 'text-gray-400' : 'text-gray-600'}">
+                            Due: ${new Date(task.dueDate).toLocaleDateString()}
+                            ${task.course ? ` | Course: ${task.course}` : ''}
+                            ${task.estimatedTime ? ` | Est. Time: ${task.estimatedTime} hrs` : ''}
+                        </p>
+                        <p class="text-xs font-medium ${task.priority === 'High' ? 'text-red-500' : task.priority === 'Medium' ? 'text-orange-500' : 'text-gray-500'}">
+                            Priority: ${task.priority}
+                        </p>
+                    </div>
+                    <div class="flex items-center space-x-3 ml-4">
+                        <input type="checkbox" data-id="${task.id}" ${task.isCompleted ? 'checked' : ''}
+                               class="form-checkbox h-5 w-5 text-blue-600 rounded-md border-gray-300 focus:ring-blue-500 cursor-pointer">
+                        <button data-id="${task.id}"
+                                class="delete-btn p-2 rounded-full bg-red-100 text-red-600 hover:bg-red-200 transition duration-200">
+                            <!-- SVG for Trash Icon -->
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm6 0a1 1 0 11-2 0v6a1 1 0 112 0V8z" clip-rule="evenodd" />
+                            </svg>
+                        </button>
+                    </div>
+                `;
+                tasksListDiv.appendChild(taskElement);
+            });
+
+            // Add event listeners for checkboxes and delete buttons
+            tasksListDiv.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+                checkbox.addEventListener('change', (e) => {
+                    const taskId = e.target.dataset.id;
+                    updateTask(taskId, { isCompleted: e.target.checked });
+                });
+            });
+
+            tasksListDiv.querySelectorAll('.delete-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const taskId = e.target.closest('button').dataset.id;
+                    deleteTask(taskId);
+                });
+            });
+        }
+
+        // Set up real-time listener for tasks
+        function setupTasksListener() {
+            if (!currentUserId) return; // Don't set up listener if no user
+
+            // Firestore query: get tasks for the current user, ordered by creation date
+            // Note: orderBy() is avoided as per instructions for simplicity and to prevent index issues.
+            // Sorting will be done client-side.
+            const tasksCollectionRef = collection(db, `artifacts/${appId}/users/${currentUserId}/tasks`);
+
+            onSnapshot(tasksCollectionRef, (snapshot) => {
+                const tasks = [];
+                snapshot.forEach(doc => {
+                    tasks.push({ id: doc.id, ...doc.data() });
+                });
+                renderTasks(tasks);
+            }, (error) => {
+                console.error("Error fetching tasks:", error);
+                showErrorMessage("Failed to load tasks. Please check your connection.");
+            });
+        }
+
+        // --- Event Listeners ---
+
+        // Handle form submission for adding new tasks
+        taskForm.addEventListener('submit', async (e) => {
+            e.preventDefault(); // Prevent default form submission
+
+            const taskName = document.getElementById('task-name').value.trim();
+            const dueDate = document.getElementById('due-date').value;
+            const course = document.getElementById('course').value.trim();
+            const priority = document.getElementById('priority').value;
+            const estimatedTime = parseFloat(document.getElementById('estimated-time').value);
+
+            if (!taskName || !dueDate) {
+                showErrorMessage("Task name and due date are required!");
+                return;
+            }
+
+            const newTask = {
+                name: taskName,
+                dueDate: dueDate,
+                course: course || null, // Store as null if empty
+                priority: priority,
+                estimatedTime: estimatedTime,
+                isCompleted: false // Default to not completed
+            };
+
+            await addTask(newTask);
+
+            // Clear the form fields after submission
+            taskForm.reset();
+            document.getElementById('estimated-time').value = 1; // Reset estimated time default
+        });
+
+        // --- Initial Setup on Window Load ---
+        window.onload = function() {
+            // Set current year in footer
+            document.getElementById('current-year').textContent = new Date().getFullYear();
+            initializeAppAndFirebase();
+        };
+    </script>
+</body>
+</html>
